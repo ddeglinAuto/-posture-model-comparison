@@ -1,6 +1,175 @@
-<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Posture Lab</title><style>body{font:16px Arial;background:#101820;color:#eef2f5;margin:20px}button,input,select{font:inherit;padding:9px;margin:5px}section{background:#202c36;padding:12px;margin:16px 0;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}canvas{display:block;width:auto;height:auto;max-width:100%;max-height:70vh;margin:auto;object-fit:contain}.grid>div{min-width:0;text-align:center}section{overflow:auto}#controls{position:sticky;top:0;background:#101820;padding:8px;z-index:2}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #52606b}</style><h1>מעבדת השוואת יציבה — גרסה 3</h1><p>העיבוד מקומי בדפדפן. נדרש אינטרנט לטעינת המודלים. כלי ניסוי ולא אבחון רפואי.</p><div id="slots"></div><p id="selection"></p><div id="controls"><label>סף נראות <input id="threshold" type="range" min="0" max="1" step=".05" value=".65"><output id="thresholdValue">0.65</output></label><button id="run">הרץ השוואה</button><button id="export" disabled>ייצוא JSON</button><p id="status" role="status"></p></div><p>אדום מקווקו: קו ייחוס דרך הקרסול. ציר הגוף ירוק בתצוגה נפרדת ובצבע המודל בתצוגה משולבת. סטייה באחוז מרוחב התמונה.</p><main id="out"></main><script type="module">
-const $=id=>document.getElementById(id), variants=['lite','full','heavy'], colors=['#38bdf8','#fbbf24','#4ade80'], models={}, results=[];const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';let vision; const renders=[]; $('threshold').oninput=()=>{$('thresholdValue').textContent=Number($('threshold').value).toFixed(2);for(const render of renders)render()}; const views=[['front','קדמי'],['back','אחורי'],['left','צד שמאל'],['right','צד ימין']]; for(const [v,t] of views){let row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.id='file-'+v;label.textContent=t+' ';label.append(input);row.append(label);$('slots').append(row);input.onchange=()=>{$('selection').textContent='נבחרו '+views.reduce((n,[v])=>n+$('file-'+v).files.length,0)+' תמונות';};}
-async function model(v){if(models[v])return {m:models[v],load:0};let t=performance.now();if(!vision){const lib=await import(root+'/vision_bundle.mjs');vision={lib,assets:await lib.FilesetResolver.forVisionTasks(root+'/wasm')}}let m=await vision.lib.PoseLandmarker.createFromOptions(vision.assets,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_'+v+'/float16/1/pose_landmarker_'+v+'.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.65,minPosePresenceConfidence:.65});models[v]=m;return {m,load:performance.now()-t}}
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Posture Lab</title><style>body{font:16px Arial;background:#101820;color:#eef2f5;margin:20px}button,input,select{font:inherit;padding:9px;margin:5px}section{background:#202c36;padding:12px;margin:16px 0;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}canvas{display:block;width:auto;height:auto;max-width:100%;max-height:70vh;margin:auto;object-fit:contain}.grid>div{min-width:0;text-align:center}section{overflow:auto}#controls{position:sticky;top:0;background:#101820;padding:8px;z-index:2}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #52606b}</style><h1>מעבדת השוואת יציבה — גרסה 4</h1><p>העיבוד מקומי בדפדפן. נדרש אינטרנט לטעינת המודלים. כלי ניסוי ולא אבחון רפואי.</p><div id="slots"></div><p id="selection"></p><div id="controls"><label>סף נראות <input id="threshold" type="range" min="0" max="1" step=".05" value=".85"><output id="thresholdValue">0.85</output></label><label>מצב ניתוח <select id="mode"><option value="clinical">חוקי קוליברי</option><option value="basic">בסיסי</option></select></label><button id="run">הרץ השוואה</button><button id="export" disabled>ייצוא JSON</button><p id="status" role="status"></p></div><p>במצב קוליברי: אנך צהוב וקווים לפי חוקי הקליניקה. במצב בסיסי: אדום מקווקו — קו ייחוס דרך הקרסול. ציר הגוף ירוק בתצוגה נפרדת ובצבע המודל בתצוגה משולבת. סטייה באחוז מרוחב התמונה.</p><main id="out"></main><script type="module">
+const $=id=>document.getElementById(id), variants=['lite','full','heavy'], colors=['#38bdf8','#fbbf24','#4ade80'], models={}, results=[];const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';let vision; const renders=[]; $('mode').onchange=()=>{for(const render of renders)render()}; $('threshold').oninput=()=>{$('thresholdValue').textContent=Number($('threshold').value).toFixed(2);for(const render of renders)render()}; const views=[['front','קדמי'],['back','אחורי'],['left','צד שמאל'],['right','צד ימין']]; for(const [v,t] of views){let row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.id='file-'+v;label.textContent=t+' ';label.append(input);row.append(label);$('slots').append(row);input.onchange=()=>{$('selection').textContent='נבחרו '+views.reduce((n,[v])=>n+$('file-'+v).files.length,0)+' תמונות';};}
+async function model(v){if(models[v])return {m:models[v],load:0};let t=performance.now();if(!vision){const lib=await import(root+'/vision_bundle.mjs');vision={lib,assets:await lib.FilesetResolver.forVisionTasks(root+'/wasm')}}let m=await vision.lib.PoseLandmarker.createFromOptions(vision.assets,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_'+v+'/float16/1/pose_landmarker_'+v+'.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.65,minPosePresenceConfidence:.65,outputSegmentationMasks:true});models[v]=m;return {m,load:performance.now()-t}}
+function patientPostureVisiblePoint_(pose,index,confidence=0.85) {
+ const p=pose[index];
+ if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<.01||p.x>.99||p.y<.01||p.y>.99||
+    !Number.isFinite(p.visibility)||p.visibility<confidence||
+    (p.presence!==undefined&&(!Number.isFinite(p.presence)||p.presence<confidence)))return null;
+ return {x:p.x,y:p.y};
+}
+function patientPostureWaistAnchors_(pose){
+ const sides=[[11,23],[12,24]].map(([s,h])=>[
+  patientPostureVisiblePoint_(pose,s),patientPostureVisiblePoint_(pose,h,.92)
+ ]);
+ if(sides.some(([shoulder,hip])=>!shoulder||!hip||hip.y-shoulder.y<=.12))return null;
+ if((sides[0][0].x-sides[1][0].x)*(sides[0][1].x-sides[1][1].x)<=0)return null;
+ return sides.map(([shoulder,hip])=>({x:hip.x,y:hip.y-.28*(hip.y-shoulder.y)})).sort((a,b)=>a.x-b.x);
+}
+function patientPostureWaistContour_(pose,mask){
+ const anchors=patientPostureWaistAnchors_(pose);
+ if(!anchors||!mask)return null;
+ const {width,height}=mask;
+ const pixels=mask.getAsFloat32Array();
+ if(width<32||height<32||pixels.length!==width*height)return null;
+ const [left,right]=anchors;
+ const center=Math.round((left.x+right.x)*.5*(width-1));
+ const half=(right.x-left.x)*.5*(width-1);
+ if(half<8)return null;
+ const backgroundRun=Math.max(2,Math.round(half*.14));
+ const stride=Math.max(1,Math.round(height*.003));
+ const maxDistance=half*2.15;
+ function edge(anchor,i,offset){
+  const step=i===0?-1:1;
+  const y0=Math.round(anchor.y*(height-1))+offset;
+  const rows=[];
+  for(let sample=-3;sample<=3;sample++){
+   const y=y0+sample*stride;
+   if(y<0||y>=height||pixels[y*width+center]<.65)continue;
+   let background=0;
+   for(let x=center+step;x>0&&x<width-1&&Math.abs(x-center)<=maxDistance+backgroundRun;x+=step){
+    background=pixels[y*width+x]<.5?background+1:0;
+    if(background<backgroundRun)continue;
+    const boundary=x-step*(background-.5),distance=Math.abs(boundary-center);
+    if(distance>=half*.62&&distance<=maxDistance)rows.push({x:boundary,y});
+    break;
+   }
+  }
+  if(rows.length<5)return null;
+  const sorted=[...rows].sort((a,b)=>a.x-b.x);
+  const median=sorted[Math.floor(sorted.length/2)].x;
+  const tolerance=Math.max(1,half*.13);
+  // A consistent edge across neighboring rows rejects isolated mask noise.
+  const consistent=rows.filter(row=>Math.abs(row.x-median)<=tolerance);
+  if(consistent.length<5)return null;
+  const central=consistent.find(row=>row.y===y0);
+  return central?{x:central.x/(width-1),y:central.y/(height-1)}:null;
+ }
+ // Move both search bands by the same amount so an occluded arm cannot
+ // introduce an artificial tilt by moving just one end vertically.
+ const offsets=[0];
+ for(let dy=stride*2;dy<=height*.043;dy+=stride*2)offsets.push(dy,-dy);
+ for(const offset of offsets){
+  const edges=anchors.map((anchor,i)=>edge(anchor,i,offset));
+  if(edges.every(Boolean))return edges;
+ }
+ return null;
+}
+function patientPosturePropose_(pose,view,width,height,waistContour=null) {
+ const groups=[];
+ const at=index=>patientPostureVisiblePoint_(pose,index);
+ const middle=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+ const line=(a,b,color,dashed=false)=>({kind:'line',color,x:a.x,y:a.y,x2:b.x,y2:b.y,...(dashed?{dashed:true}:{})});
+ const point=(a,color)=>({kind:'point',color,x:a.x,y:a.y});
+ function pair(label,a,b){
+  if(!a||!b||Math.hypot((a.x-b.x)*width,(a.y-b.y)*height)<width*.035)return;
+  groups.push({label,marks:[line(a,b,'green'),point(a,'green'),point(b,'green')]});
+ }
+ if(view==='front'||view==='back'){
+  const a=at(27),b=at(28),leftToe=at(31),rightToe=at(32),leftHeel=at(29),rightHeel=at(30);
+  const head=view==='front'?(at(2)&&at(5)?middle(at(2),at(5)):at(0)):(at(7)&&at(8)?middle(at(7),at(8)):null);
+  if(leftHeel&&rightHeel&&(view==='back'||(a&&b))){
+   const base=middle(leftHeel,rightHeel);
+   groups.push({key:'heels',label:'אנך תמונה דרך מרכז העקבים'+(head?' וסימון מרכז הראש':''),summary:head?'אנך דרך העקבים וסימון מרכז הראש':'אנך דרך העקבים',marks:[
+    line({x:base.x,y:.035},base,'yellow',true),...(head?[point(head,'green')]:[])
+   ]});
+  }
+  const leftShoulder=at(11),rightShoulder=at(12);
+  const leftHip=patientPostureVisiblePoint_(pose,23,.92),rightHip=patientPostureVisiblePoint_(pose,24,.92);
+  if(leftShoulder&&rightShoulder){
+   const previous=patientPostureMeasuredLine_('shoulders',leftShoulder,rightShoulder,width);
+   if(previous){
+    const span=leftHip&&rightHip?middle(leftHip,rightHip).y-middle(leftShoulder,rightShoulder).y:0;
+    const fallback=Math.abs(rightShoulder.x-leftShoulder.x)*width/height;
+    const rise=view==='front'?Math.min(.025,Math.min(leftShoulder.y,rightShoulder.y)-.01,(span>0?span:fallback)*.05):0;
+    const shoulders=patientPostureMoveMark_(previous,-rise);
+    groups.push({label:'קו כתפיים משוער מול אופק התמונה',summary:'קו כתפיים',marks:[shoulders],
+     ...(rise>0?{replaces:previous}:{})});
+   }
+  }
+  if(view==='front')pair('קו עיניים',at(2),at(5));
+  else pair('קו אוזניים',at(7),at(8));
+  if(leftHip&&rightHip&&leftShoulder&&rightShoulder&&
+     leftHip.y>leftShoulder.y&&rightHip.y>rightShoulder.y&&
+     (leftHip.x-rightHip.x)*(leftShoulder.x-rightShoulder.x)>0){
+   if(view==='front'){
+    const pelvis=patientPostureMeasuredLine_('pelvisEstimate',leftHip,rightHip,width);
+    if(pelvis)groups.push({label:'קו אגן משוער לפי נקודות הירך',summary:'קו אגן משוער',marks:[pelvis]});
+   }
+  }
+  const waistAnchors=waistContour||patientPostureWaistAnchors_(pose);
+  const waist=waistAnchors&&patientPostureMeasuredLine_(waistContour?'waistContour':'waistEstimate',...waistAnchors,width);
+  if(waist)groups.push({label:waistContour?'קו מותניים משוער לפי מתאר הגוף':'קו מותניים משוער לפי נקודות הגו',
+   summary:'קו מותניים משוער',marks:[waist]});
+  [[at(25),a,'שמאל','legLeft'],[at(26),b,'ימין','legRight']].forEach(([knee,ankle,side,key])=>{
+   if(knee&&ankle)groups.push({key,label:'ציר ברך–קרסול '+side,marks:[line(knee,ankle,'blue'),point(knee,'blue'),point(ankle,'blue')]});
+  });
+  [[leftHeel,leftToe,'שמאל'],[rightHeel,rightToe,'ימין']].forEach(([heel,toe,side])=>{
+   if(view==='front'&&heel&&toe&&Math.hypot((heel.x-toe.x)*width,(heel.y-toe.y)*height)>width*.018){
+    groups.push({label:'כיוון כף רגל '+side,marks:[{...line(heel,toe,'blue'),kind:'arrow'}]});
+   }
+  });
+ }
+ if(view==='left'||view==='right'){
+  const left=view==='left';
+  const ear=at(left?7:8),shoulder=at(left?11:12),knee=at(left?25:26),ankle=at(left?27:28);
+  if(ankle)groups.push({label:'אנך תמונה דרך הקרסול',marks:[line({x:ankle.x,y:.035},ankle,'yellow',true)]});
+  if(ear&&shoulder)groups.push({label:'מיקום האוזן ביחס לכתף',marks:[line(ear,shoulder,'blue'),point(ear,'green'),point(shoulder,'green')]});
+  if(knee&&ankle)groups.push({label:'ציר ברך–קרסול',marks:[line(knee,ankle,'blue'),point(knee,'blue'),point(ankle,'blue')]});
+ }
+ return groups;
+}
+function patientPostureMeasuredLine_(region,a,b,width) {
+ const [left,right]=a.x<b.x?[a,b]:[b,a];
+ if((right.x-left.x)*width<Math.max(12,width*.045))return null;
+ return {kind:'line',color:'green',x:left.x,y:left.y,x2:right.x,y2:right.y,region,linked:true};
+}
+function patientPostureMoveMark_(mark,delta) {
+ const positions=[mark.y];
+ if(mark.kind!=='point')positions.push(mark.y2);
+ if(mark.kind==='arc')positions.push(mark.y3);
+ const top=Math.min(...positions),bottom=Math.max(...positions);
+ const shift=Math.max(-top,Math.min(1-bottom,delta));
+ if(!shift)return mark;
+ const next={...mark,y:mark.y+shift};
+ if(mark.kind!=='point')next.y2=mark.y2+shift;
+ if(mark.kind==='arc')next.y3=mark.y3+shift;
+ return next;
+}
+function patientPostureLineAngle_(mark,width,height) {
+ const dx=(mark.x2-mark.x)*width,dy=(mark.y2-mark.y)*height;
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)<Math.max(12,width*.045))return null;
+ return Math.atan2(dx<0?-dy:dy,Math.abs(dx))*180/Math.PI;
+}
+function clinical(c,d,view,color,threshold,overlay=false){
+ const ctx=c.getContext('2d'),w=c.width,h=c.height;
+ // Preserve clinic-specific stricter thresholds; allow live filtering of ordinary points.
+ const pose=d.p.map(p=>({...p,visibility:p.visibility>=threshold?p.visibility:0}));
+ const mask=d.mask;
+ const contour=patientPostureWaistContour_(pose,mask);
+ const groups=patientPosturePropose_(pose,view,w,h,contour);
+ const angles={},deviations={};
+ for(const g of groups){for(const m of g.marks){
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=overlay?color:({green:'#22c55e',yellow:'#eab308',blue:'#38bdf8'}[m.color]||color);ctx.lineWidth=Math.max(2,w/220);
+  if(m.dashed)ctx.setLineDash([w/65,w/100]);
+  const x=m.x*w,y=m.y*h,X=m.x2*w,Y=m.y2*h;
+  ctx.beginPath();
+  if(m.kind==='point'){ctx.arc(x,y,Math.max(2,w/150),0,Math.PI*2);ctx.fill();}
+  else {ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();if(m.kind==='arrow'){let a=Math.atan2(Y-y,X-x),l=w/45;ctx.beginPath();ctx.moveTo(X-l*Math.cos(a-.5),Y-l*Math.sin(a-.5));ctx.lineTo(X,Y);ctx.lineTo(X-l*Math.cos(a+.5),Y-l*Math.sin(a+.5));ctx.stroke();}if(m.linked&&!overlay){for(const [u,v] of [[x,y],[X,Y]]){ctx.beginPath();ctx.arc(u,v,Math.max(2,w/150),0,Math.PI*2);ctx.fill();}}if(m.linked)angles[g.label]=patientPostureLineAngle_(m,w,h);}
+  ctx.restore();
+ }}
+ return {angles,deviations,groups,waistSource:contour?'contour':'estimate or unavailable'};
+}
 function canvas(img,parent){let c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);parent.append(c);return c}
 function draw(c,p,view,color,threshold,overlay=false){let ctx=c.getContext('2d'),w=c.width,h=c.height,valid=i=>p[i]&&p[i].visibility>=threshold;let pairs=view==='front'||view==='back'?[['כתפיים',11,12],['מפרקי ירך',23,24],['ברכיים',25,26],['קרסוליים',27,28]]:(()=>{let s=view==='left'?0:1;return [['אוזן–כתף',7+s,11+s],['כתף–ירך',11+s,23+s],['ירך–ברך',23+s,25+s],['ברך–קרסול',25+s,27+s]]})();let metrics={};ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=Math.max(2,w/220);for(let [name,a,b] of pairs){if(!valid(a)||!valid(b)){metrics[name]=null;continue}let x=p[a].x*w,y=p[a].y*h,X=p[b].x*w,Y=p[b].y*h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();let angle=Math.atan2(Y-y,X-x)*180/Math.PI;metrics[name]=Math.round((((angle+270)%180)-90)*100)/100}for(let i=0;i<p.length;i++)if(valid(i)){ctx.beginPath();ctx.arc(p[i].x*w,p[i].y*h,Math.max(2,w/150),0,Math.PI*2);ctx.fill()}const frontal=view==='front'||view==='back', side=view==='left'?0:1;
 const point=i=>valid(i)?{x:p[i].x*w,y:p[i].y*h}:null;
@@ -9,6 +178,6 @@ const levels=frontal?[['ראש',mid(7,8)],['כתפיים',mid(11,12)],['ירכי
 const anchor=levels[4][1], deviations={};
 ctx.save();if(anchor){ctx.strokeStyle='#ef4444';ctx.setLineDash([w/65,w/100]);ctx.beginPath();ctx.moveTo(anchor.x,0);ctx.lineTo(anchor.x,h);ctx.stroke();ctx.setLineDash([]);}
 ctx.strokeStyle=overlay?color:'#22c55e';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();let previous=false;for(const [name,q] of levels){deviations[name]=anchor&&q?Math.round((q.x-anchor.x)/w*10000)/100:null;if(!q){previous=false;continue;}if(previous)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);previous=true;}ctx.stroke();for(const [,q] of levels){if(q){ctx.beginPath();ctx.arc(q.x,q.y,Math.max(2,w/170),0,Math.PI*2);ctx.fill();}}ctx.restore();return {angles:metrics,deviations}}
-$('run').onclick=async()=>{let files=views.flatMap(([view])=>[...$('file-'+view).files].map(f=>({f,view})));if(!files.length){$('status').textContent='בחר תמונות';return}let threshold=Number($('threshold').value);if(!Number.isFinite(threshold)||threshold<0||threshold>1)return;$('run').disabled=true;$('export').disabled=true;$('out').replaceChildren();results.length=0;renders.length=0;try{for(let [i,{f,view}] of files.entries()){let url=URL.createObjectURL(f),img=new Image();try{img.src=url;await img.decode();let sec=document.createElement('section');$('out').append(sec);let title=document.createElement('h2');title.textContent=(i+1)+' / '+files.length+' — '+views.find(x=>x[0]===view)[1]+' — '+f.name;sec.append(title);let sel=document.createElement('select');for(let [v,t] of [['front','קדמי'],['back','אחורי'],['left','צד שמאל'],['right','צד ימין']])sel.add(new Option(t,v));sel.value=view;sec.append(sel);let grid=document.createElement('div');grid.className='grid';sec.append(grid);let data=[];for(let [j,v] of variants.entries()){$('status').textContent='תמונה '+(i+1)+'/'+files.length+' — '+v;let col=document.createElement('div');grid.append(col);let label=document.createElement('h3');label.textContent=v;label.style.color=colors[j];col.append(label);let c=canvas(img,col);try{let {m,load}=await model(v),t=performance.now(),p=m.detect(img).landmarks[0]||[],ms=performance.now()-t;data.push({v,p,load,ms,c});}catch(e){label.textContent=v+' — '+e.message;}}let overlay=document.createElement('div');sec.append(overlay);let heading=document.createElement('h3');heading.textContent='שכבה משולבת';overlay.append(heading);let combined=canvas(img,overlay);combined.style.maxWidth='420px';let table=document.createElement('table');sec.append(table);let record={file:f.name,view:sel.value,threshold,models:[]};results.push(record);function render(){let threshold=Number($('threshold').value);record.threshold=threshold;record.view=sel.value;record.models=[];combined.getContext('2d').drawImage(img,0,0);table.replaceChildren();let row=table.insertRow();for(let s of ['מודל','נקודות','טעינה ms','עיבוד ms','זוויות ביחס לאופק','סטייה אופקית (% מרוחב תמונה)'])row.insertCell().textContent=s;for(let d of data){let j=variants.indexOf(d.v);d.c.getContext('2d').drawImage(img,0,0);let metrics=draw(d.c,d.p,sel.value,colors[j],threshold);draw(combined,d.p,sel.value,colors[j],threshold,true);let count=d.p.filter(p=>p.visibility>=threshold).length;let r=table.insertRow();for(let s of [d.v,count,Math.round(d.load),Math.round(d.ms),Object.entries(metrics.angles).map(([k,v])=>k+': '+(v===null?'—':v+'°')).join(' | '),Object.entries(metrics.deviations).map(([k,v])=>k+': '+(v===null?'—':v+'%')).join(' | ')])r.insertCell().textContent=s;record.models.push({model:d.v,landmarks:d.p,visible:count,loadMs:d.load,inferenceMs:d.ms,angles:metrics.angles,deviations:metrics.deviations})}}sel.onchange=render;renders.push(render);render()}catch(e){let error=document.createElement('p');error.textContent=f.name+' — '+e.message;$('out').append(error)}finally{URL.revokeObjectURL(url)}}$('status').textContent='ההשוואה הסתיימה: '+results.length+' מתוך '+files.length+' תמונות. בדוק אם קיימות שגיאות בכל מודל.'}catch(e){$('status').textContent=e.message}finally{$('run').disabled=false;$('export').disabled=!results.length}};
+$('run').onclick=async()=>{let files=views.flatMap(([view])=>[...$('file-'+view).files].map(f=>({f,view})));if(!files.length){$('status').textContent='בחר תמונות';return}let threshold=Number($('threshold').value);if(!Number.isFinite(threshold)||threshold<0||threshold>1)return;$('run').disabled=true;$('export').disabled=true;$('out').replaceChildren();results.length=0;renders.length=0;try{for(let [i,{f,view}] of files.entries()){let url=URL.createObjectURL(f),img=new Image();try{img.src=url;await img.decode();let sec=document.createElement('section');$('out').append(sec);let title=document.createElement('h2');title.textContent=(i+1)+' / '+files.length+' — '+views.find(x=>x[0]===view)[1]+' — '+f.name;sec.append(title);let sel=document.createElement('select');for(let [v,t] of [['front','קדמי'],['back','אחורי'],['left','צד שמאל'],['right','צד ימין']])sel.add(new Option(t,v));sel.value=view;sec.append(sel);let grid=document.createElement('div');grid.className='grid';sec.append(grid);let data=[];for(let [j,v] of variants.entries()){$('status').textContent='תמונה '+(i+1)+'/'+files.length+' — '+v;let col=document.createElement('div');grid.append(col);let label=document.createElement('h3');label.textContent=v;label.style.color=colors[j];col.append(label);let c=canvas(img,col);try{let {m,load}=await model(v),t=performance.now(),res=m.detect(img),ms=performance.now()-t;try{if(res.landmarks.length!==1)throw Error('נדרש זיהוי של אדם יחיד');let p=res.landmarks[0],raw=res.segmentationMasks?.[0],mask=null;if(raw){let pixels=new Float32Array(raw.getAsFloat32Array());mask={width:raw.width,height:raw.height,getAsFloat32Array:()=>pixels};}data.push({v,p,mask,load,ms,c});}finally{res.close?.();}}catch(e){label.textContent=v+' — '+e.message;}}let overlay=document.createElement('div');sec.append(overlay);let heading=document.createElement('h3');heading.textContent='שכבה משולבת';overlay.append(heading);let combined=canvas(img,overlay);combined.style.maxWidth='420px';let table=document.createElement('table');sec.append(table);let record={file:f.name,view:sel.value,threshold,models:[]};results.push(record);function render(){let threshold=Number($('threshold').value);record.threshold=threshold;record.view=sel.value;record.models=[];combined.getContext('2d').drawImage(img,0,0);table.replaceChildren();let row=table.insertRow();for(let s of ['מודל','נקודות','טעינה ms','עיבוד ms','זוויות ביחס לאופק','סטייה אופקית (% מרוחב תמונה)'])row.insertCell().textContent=s;for(let d of data){let j=variants.indexOf(d.v);d.c.getContext('2d').drawImage(img,0,0);let clinicalMode=$('mode').value==='clinical';record.mode=$('mode').value;let metrics=clinicalMode?clinical(d.c,d,sel.value,colors[j],threshold):draw(d.c,d.p,sel.value,colors[j],threshold);if(clinicalMode)clinical(combined,d,sel.value,colors[j],threshold,true);else draw(combined,d.p,sel.value,colors[j],threshold,true);let count=d.p.filter(p=>p.visibility>=threshold).length;let r=table.insertRow();for(let s of [d.v,count,Math.round(d.load),Math.round(d.ms),Object.entries(metrics.angles).map(([k,v])=>k+': '+(v===null?'—':v+'°')).join(' | '),Object.entries(metrics.deviations).map(([k,v])=>k+': '+(v===null?'—':v+'%')).join(' | ')])r.insertCell().textContent=s;record.models.push({model:d.v,landmarks:d.p,visible:count,loadMs:d.load,inferenceMs:d.ms,angles:metrics.angles,deviations:metrics.deviations,groups:metrics.groups,waistSource:metrics.waistSource})}}sel.onchange=render;renders.push(render);render()}catch(e){let error=document.createElement('p');error.textContent=f.name+' — '+e.message;$('out').append(error)}finally{URL.revokeObjectURL(url)}}$('status').textContent='ההשוואה הסתיימה: '+results.length+' מתוך '+files.length+' תמונות. בדוק אם קיימות שגיאות בכל מודל.'}catch(e){$('status').textContent=e.message}finally{$('run').disabled=false;$('export').disabled=!results.length}};
 $('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='pose-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 </script></html>
